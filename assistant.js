@@ -295,14 +295,14 @@
         ${known.length ? `<ul class="hv-known">${known.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
         ${a.answers.goal ? '' : `
           <div class="hv-guess">🎯 From your first line, the goal sounds like <b>“${esc(guessGoal(idea))}”</b>.
-            <div class="hv-row"><button class="btn ghost hv-small-btn" data-hv="goal">Yes, that's it</button></div>
+            <div class="hv-row"><button class="btn ghost hv-small-btn" data-asst="goal">Yes, that's it</button></div>
           </div>`}
         ${q ? `
           <div class="hv-q"><div class="hv-qicon">${q.icon}</div><div class="hv-qtext">${esc(q.text)}</div></div>
           <textarea id="hvAnswer" rows="2" placeholder="Answer in your own words. Ctrl+Enter to send."></textarea>
           <div class="hv-row">
-            <button class="btn" data-hv="answer" data-q="${q.id}">Answer</button>
-            <button class="btn ghost" data-hv="skip" data-q="${q.id}">Skip</button>
+            <button class="btn" data-asst="answer" data-q="${q.id}">Answer</button>
+            <button class="btn ghost" data-asst="skip" data-q="${q.id}">Skip</button>
           </div>`
           : '<p class="hv-sub">🎉 I have what I need for now. Check the discussion below.</p>'}
       </div>`;
@@ -330,13 +330,13 @@
         <div class="hv-sub">🪞 What I understood</div>
         <div class="hv-under">${esc(understanding(idea))}</div>
         <div class="hv-row">
-          <button class="btn" data-hv="agree">${a.confirmed ? '✅ Confirmed' : "✅ Yes, that's right"}</button>
-          <button class="btn ghost" data-hv="notquite">✏️ Not quite</button>
+          <button class="btn" data-asst="agree">${a.confirmed ? '✅ Confirmed' : "✅ Yes, that's right"}</button>
+          <button class="btn ghost" data-asst="notquite">✏️ Not quite</button>
         </div>
         <div class="hv-chat">${log.map((m) => `<div class="hv-msg ${m.who}">${esc(m.text)}</div>`).join('')}</div>
         <div class="hv-row">
           <input id="hvChat" placeholder="Tell me what's missing, or ask me anything…">
-          <button class="btn" data-hv="send">Send</button>
+          <button class="btn" data-asst="send">Send</button>
         </div>
       </div>`;
     const box = el.querySelector('.hv-chat');
@@ -361,7 +361,7 @@
           <p>I looked for actions in what you wrote and in our chat, and I read any times you gave. If you named something that could get in the way, I added a step to deal with it early. Nothing is added until you tap <b>Accept</b>. A step without a time goes into the Week view with 30 minutes. A step with a time gets a reminder.</p>
         </details>
         ${list.length
-          ? `<div class="hv-row"><button class="btn" data-hv="acceptAll">Accept all ${list.length}</button></div>`
+          ? `<div class="hv-row"><button class="btn" data-asst="acceptAll">Accept all ${list.length}</button></div>`
           : '<p class="hv-sub">No new suggestions right now. Add your own step below.</p>'}
         <div class="hv-sugs">
           ${list.map((s) => `
@@ -370,8 +370,8 @@
               <div class="hv-chip">${s.when ? '🕒 ' + esc(fmtWhen(s.when)) : '⏳ no time yet'}</div>
               <div class="hv-sub">${esc(s.reason)}</div>
               <div class="hv-row">
-                <button class="btn" data-hv="accept" data-key="${esc(s.key)}">Accept</button>
-                <button class="btn ghost" data-hv="decline" data-key="${esc(s.key)}">Decline</button>
+                <button class="btn" data-asst="accept" data-key="${esc(s.key)}">Accept</button>
+                <button class="btn ghost" data-asst="decline" data-key="${esc(s.key)}">Decline</button>
               </div>
             </div>`).join('')}
         </div>
@@ -379,7 +379,7 @@
           <div class="hv-sub">Your own step</div>
           <div class="hv-row">
             <input id="hvOwn" placeholder="e.g. Call Ada at 3pm">
-            <button class="btn" data-hv="own">Add</button>
+            <button class="btn" data-asst="own">Add</button>
           </div>
           <div class="hv-sub">Write a time too, like "call Ada at 3pm". I'll read it.</div>
         </div>
@@ -411,12 +411,12 @@
   }
 
   function onClick(e) {
-    const b = e.target.closest('[data-hv]');
+    const b = e.target.closest('[data-asst]');
     if (!b) return;
     const ctx = getCtx();
     if (!ctx) return;
     const { idea, a } = ctx;
-    const act = b.dataset.hv;
+    const act = b.dataset-asst;
 
     if (act === 'goal') {
       a.answers.goal = guessGoal(idea);
@@ -483,7 +483,7 @@
       addOwn(ctx.idea);
     } else if (e.target.id === 'hvAnswer' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      document.querySelector('[data-hv="answer"]')?.click();
+      document.querySelector('[data-asst="answer"]')?.click();
     }
   }
 
@@ -496,7 +496,7 @@
       box = document.createElement('section');
       box.id = 'hvAssist';
       box.innerHTML = '<div id="hvAsk"></div><div id="hvTalk"></div><div id="hvPlan"></div>';
-      box.addEventListener('click', onClick);
+      box.addEventListener('click', onClick, true);
       box.addEventListener('keydown', onKey);
       body.appendChild(box);
     }
