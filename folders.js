@@ -218,7 +218,7 @@
         dots = document.createElement('button');
         dots.type = 'button';
         dots.className = 'hv-dots';
-        dots.textContent = '⋮ options';
+        dots.textContent = '⋮ Options';
         card.appendChild(dots);
       }
       dots.dataset.id = idea.id;
@@ -258,6 +258,56 @@
     e.stopPropagation();
     openIdea(sec.dataset.sec, sec);
   }, true);
+
+    // ---------- Capture page: choose one idea or a folder before saving ----------
+  let wantFolder = false;
+  function captureChoice() {
+    const save = document.getElementById('saveIdea');
+    if (!save || document.getElementById('hvKindRow')) return;
+    const row = document.createElement('div');
+    row.id = 'hvKindRow';
+    row.className = 'hv-kind';
+    row.innerHTML = `
+      <span class="hv-kind-label">Save as:</span>
+      <button type="button" class="hv-kind-btn on" data-k="file">📄 One idea (file)</button>
+      <button type="button" class="hv-kind-btn" data-k="folder">📁 Folder with sections</button>`;
+    row.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-k]');
+      if (!b) return;
+      wantFolder = b.dataset.k === 'folder';
+      row.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x === b));
+    });
+    save.parentNode.insertBefore(row, save);
+    save.addEventListener('click', () => {
+      if (!wantFolder) return;
+      const before = ideas().length;
+      setTimeout(() => {
+        const list = ideas();
+        if (list.length <= before) return;
+        const newest = list.reduce((a, b) => ((+new Date(b.createdAt) || 0) > (+new Date(a.createdAt) || 0) ? b : a));
+        newest.kind = 'folder';
+        newest.sections = [{ id: uid(), name: 'Ideas', body: newest.body || '' }];
+        wantFolder = false;
+        row.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x.dataset.k === 'file'));
+        commit();
+        say(`"${newest.title || 'New idea'}" was saved as a folder.`, 'ok', '📁');
+      }, 400);
+    });
+  }
+  setTimeout(captureChoice, 800);
+  setTimeout(captureChoice, 2000);
+
+  // A solid, easy-to-see options button for each box.
+  const style2 = document.createElement('style');
+  style2.textContent = `
+.hv-dots{display:block;width:100%;margin-top:12px;padding:10px;background:var(--accent,#ffb800);color:#1a1200;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.hv-dots:hover{filter:brightness(1.08)}
+.hv-kind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.hv-kind-label{font-size:13px;color:var(--muted,#8b97b5)}
+.hv-kind-btn{background:var(--chip,#1d2a45);border:1px solid var(--line,#22304a);color:var(--text,#eef2ff);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.hv-kind-btn.on{background:var(--accent,#ffb800);color:#1a1200;border-color:var(--accent,#ffb800);font-weight:700}
+`;
+  document.head.appendChild(style2);
 
   function watch() {
     const list = document.getElementById('ideaList');
