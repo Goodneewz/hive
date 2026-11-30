@@ -359,6 +359,15 @@ function addAttachment(target, att) {
   const i = getIdea(target); if (!i) return;
   i.attachments.push(att); save(); renderIdea(); renderAll();
 }
+
+function cleanAttName(v, old) {
+  let n = String(v || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const ext = (String(old || '').match(/\.[A-Za-z0-9]{1,5}$/) || [''])[0];
+  if (!n) return old || 'Attachment';
+  if (ext && !n.toLowerCase().endsWith(ext.toLowerCase())) n += ext;
+  return n;
+}
+
 function attHTML(a, ideaId) {
   const src = urlFor(a);
   let media;
@@ -368,7 +377,7 @@ function attHTML(a, ideaId) {
   else media = `<a href="${src}" download="${esc(a.name)}" style="display:block;text-align:center;font-size:30px;text-decoration:none">📄</a>`;
   const ocr = ideaId && src && (a.kind === 'image' || a.kind === 'sketch') ? `<button class="btn ghost" data-ocr="${a.id}" style="padding:3px 8px;margin-top:6px">Read text</button>` : '';
   const txt = a.text ? `<div class="muted" style="max-height:54px;overflow:hidden;margin-top:4px">${esc(a.text.slice(0, 140))}</div>` : '';
-  return `<div class="thumb">${media}<div style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name || a.kind)}</div>${txt}${ocr}<button class="btn ghost" data-del-att="${a.id}" style="padding:3px 8px;margin-top:6px">Remove</button></div>`;
+  return `<div class="thumb">${media}<input data-att-name="${a.id}" value="${esc(a.name || a.kind)}" maxlength="60" title="Tap to rename" style="padding:4px 6px;margin-top:4px;font-size:12px" />${txt}${ocr}<button class="btn ghost" data-del-att="${a.id}" style="padding:3px 8px;margin-top:6px">Remove</button></div>`;
 }
 
 /* ---------- OCR: local files first, CDN fallback ---------- */
@@ -1046,6 +1055,10 @@ $('#pendingList').addEventListener('click', e => {
   const id = e.target.dataset.delAtt;
   if (id) { pending = pending.filter(a => a.id !== id); renderPending(); }
 });
+$('#pendingList').addEventListener('change', e => {
+  const a = pending.find(x => x.id === e.target.dataset.attName);
+  if (a) a.name = cleanAttName(e.target.value, a.name);
+});
 document.addEventListener('paste', e => {
   if ($$('.overlay.open').length) return;
   const img = [...(e.clipboardData?.items || [])].find(it => it.type.startsWith('image/'));
@@ -1113,6 +1126,7 @@ $('#ideaBody').addEventListener('change', e => {
   else if (t.id === 'ePriority') i.priority = +t.value;
   else if (t.id === 'eDue') i.due = t.value;
   else if (t.dataset.clar) i.clarify[t.dataset.clar] = t.value;
+  else if (t.dataset.attName) { const a = i.attachments.find(x => x.id === t.dataset.attName); if (a) a.name = cleanAttName(t.value, a.name); }
   else if (t.id === 'eFile') { for (const f of t.files) i.attachments.push(fileToAtt(f)); renderIdea(); }
   else return;
   save(); renderAll();
@@ -1181,6 +1195,7 @@ window.hiveReplaceState = async newState => {
 </script>
 <script type="module" src="push.js"></script>
 <script src="games.js" defer></script>
+<script src="xp.js" defer></script>
 <script src="welcome.js" defer></script>
 <script src="hive-kit.js" defer></script>
 <script src="assistant.js" defer></script>
@@ -1192,6 +1207,7 @@ window.hiveReplaceState = async newState => {
 <script src="ai-link.js" defer></script>
 <script src="ai-plan.js" defer></script>
 <script src="tiles.js" defer></script>
+<script src="tile-boxes.js" defer></script>
 <script src="details-labels.js" defer></script>
 <script src="mindlab-clean.js" defer></script>
 <script src="visual-notes.js" defer></script>

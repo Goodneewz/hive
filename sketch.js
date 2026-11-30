@@ -101,6 +101,10 @@
           <div class="sk-shapes">${find('Shapes').map(btn).join('')}</div>
         </details>
 
+        <div class="sk-row sk-name">
+          <label class="sk-lbl">📝 Name <input id="skName" maxlength="60" placeholder="Name this sketch (optional)" autocomplete="off"></label>
+        </div>
+
         <div class="sk-row sk-colors">
           <div class="sk-swatches">
             ${PALETTE.map((c) => `<button class="sk-sw" data-col="${c}" style="background:${c}" title="${c}" aria-label="Colour ${c}"></button>`).join('')}
@@ -602,21 +606,30 @@
     return $('#fileIn');
   }
 
+    function cleanName(v) {
+    return String(v || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+
+  function defaultName() {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+    return `Sketch ${d.getDate()}-${d.getMonth() + 1} ${hh}.${mm}`;
+  }
 
   async function saveSketch() {
     if (!hasInk()) return say('Draw something first, then tap Add sketch.', 'info', '💭');
-    const blob = await new Promise((res) => exportCanvas().toBlob(res, 'image/png'));
-    const target = targetInput();
+    const name = cleanName(root.querySelector('#skName').value) || defaultName();
+    const blob = await new Promise((res) => exportCanvas().toBlob(res, 'image/png'));    const target = targetInput();
     if (!target) return say('Could not find where to add the sketch.', 'warn', '⚠️');
-    const file = new File([blob], `sketch-${Date.now()}.png`, { type: 'image/png' });
-    const dt = new DataTransfer();
+    const file = new File([blob], `${name}.png`, { type: 'image/png' });    const dt = new DataTransfer();
     dt.items.add(file);
     target.files = dt.files;
     target.dispatchEvent(new Event('change', { bubbles: true }));
     resetEditor();
     $('#cancelSketch')?.click();
-    say('Sketch added. Keep going with the idea.', 'done', '🎨');
-  }
+    root.querySelector('#skName').value = '';
+    say(`"${name}" added to the idea.`, 'done', '🎨');
+    }
 
 
   // ---------- style ----------
@@ -672,6 +685,7 @@
 #skRoot .sk-t.on{background:var(--accent,#ffb800);color:#1a1200;border-color:var(--accent,#ffb800)}
 #skRoot .sk-t:disabled{opacity:.35;cursor:default}
 #skRoot select{background:#111b2e;color:var(--text,#eef2ff);border:1px solid var(--line,#22304a);border-radius:10px;padding:5px 8px;font:inherit;font-size:12px}
+#skRoot #skName{width:260px;max-width:100%;padding:6px 10px;border-radius:10px;border:1px solid var(--line,#22304a);background:#111b2e;color:var(--text,#eef2ff);font:inherit;font-size:13px}
 
 @keyframes skPop{50%{transform:scale(1.25)}}
 @media (prefers-reduced-motion: reduce){#skRoot *{animation:none!important;transition:none!important}}

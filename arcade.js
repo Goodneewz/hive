@@ -354,8 +354,7 @@ function resultRecord(id, win, pct) {
   const xp = win ? Math.round(clamp(15 + pct / 5, 5, 60)) : 4;
   ARC.plays = (ARC.plays || 0) + 1;
   if (win) ARC.wins = (ARC.wins || 0) + 1;
-  ARC.xp = (ARC.xp || 0) + xp;
-  ARC.best = ARC.best || {};
+  if (window.hiveXP) window.hiveXP.add(xp, 'Arcade'); else ARC.xp = (ARC.xp || 0) + xp;  ARC.best = ARC.best || {};
   ARC.best[id] = Math.max(ARC.best[id] || 0, pct);
   saveArc();
   return xp;
@@ -543,6 +542,26 @@ function onBodyClick(e) {
   }
 }
 
+/* ===================== XP merge ===================== */
+function totalXP() {
+  if (window.hiveXP && typeof window.hiveXP.total === 'function') return window.hiveXP.total();
+  return ARC.xp || 0;
+}
+function mergeArcadeXP(tries) {
+  if (localStorage.getItem('hive-arcade-merged')) return;
+  if (!window.hiveXP || !window.hiveLatest) {
+    if ((tries || 0) < 40) setTimeout(() => mergeArcadeXP((tries || 0) + 1), 500);
+    return;
+  }
+  const old = Math.max(0, Math.round(+ARC.xp || 0));
+  if (old > 0) window.hiveXP.add(old, 'Arcade');
+  ARC.xp = 0;
+  saveArc();
+  localStorage.setItem('hive-arcade-merged', '1');
+  renderHub();
+}
+setTimeout(() => mergeArcadeXP(0), 600);
+
 /* ===================== hub ===================== */
 function hubHTML() {
   const ideas = ideasList().length;
@@ -550,10 +569,10 @@ function hubHTML() {
     const b = ARC.best ? ARC.best[g.id] : undefined;
     return `<button class="arc-card" data-hub-game="${g.id}"><span class="arc-cico">${g.icon}</span><b>${esc(g.name)}</b><small>${esc(g.skill)}</small><em>${b == null ? 'Not played yet' : 'Best ' + b + '%'}</em></button>`;
   }).join('');
-  return '<section class="arc-hub"><div class="arc-hero"><div class="arc-eyebrow">Arcade</div><h2>Nine thinking games</h2>' +
+  return '<section class="arc-hub"><div class="arc-hero"><div class="arc-eyebrow">Arcade</div><h2>Thinking games</h2>' +
     `<p>${ideas ? 'Built from your own ideas: planning, saving scarce letters, reading threats, seeing the route.' : 'Make an idea first. Then these games are built from it.'}</p>` +
     '<button id="arcOpen" class="arc-btn primary">🧠 Play from your ideas</button>' +
-    `<div class="arc-tally">${ARC.plays || 0} played · ${ARC.wins || 0} won · ${ARC.xp || 0} XP</div></div>` +
+    `<div class="arc-tally">${ARC.plays || 0} played · ${ARC.wins || 0} won · ${totalXP()} XP</div></div>` +
     `<div class="arc-grid">${cards}</div></section>`;
 }
 function renderHub() {

@@ -63,8 +63,11 @@
     badges: [], history: [],
   });
   function load() {
-    try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
-    catch (e) { return blank(); }
+    let d;
+    try { d = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); }
+    catch (e) { d = blank(); }
+    if (window.hiveXP) d.xp = window.hiveXP.total(); // one shared XP total
+    return d;
   }
   function save(d) {
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* storage full or blocked */ }
@@ -351,7 +354,7 @@
       header('🧩 ' + S.A.title),
       h('div', { class: 'ml-row' },
         h('span', {}, 'Question ' + (S.i + 1) + ' of ' + S.qs.length),
-        h('span', {}, '🔥 ' + S.streak + ' · ⭐ ' + S.xp + ' XP')),
+        h('span', {}, '🔥 ' + S.streak + ' · ⭐ +' + S.xp + ' this round')),
       h('div', { class: 'ml-bar' }, h('div', { class: 'ml-fill', style: 'width:' + Math.round(S.i / S.qs.length * 100) + '%' })),
       h('h3', { class: 'ml-prompt' }, q.prompt));
     if (q.image) box.append(h('img', { class: 'ml-pic', src: q.image, alt: 'Picture for this question' }));
@@ -430,8 +433,7 @@
     S.xp += gained;
 
     const d = load();
-    d.xp += gained;
-    d.skills[skill][0] += score;
+    if (window.hiveXP) window.hiveXP.add(gained, 'Mind Lab');    d.skills[skill][0] += score;
     d.skills[skill][1] += 1;
     save(d);
 
@@ -462,8 +464,7 @@
     const win = acc >= WIN_AT;
     const bonus = 20 + (win ? 15 : 0);
 
-    d.xp += bonus;
-    d.rounds += 1;
+    if (window.hiveXP) window.hiveXP.add(bonus, 'Mind Lab round');    d.rounds += 1;
     if (win) d.wins += 1;
 
     const earned = [];

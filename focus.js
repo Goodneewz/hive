@@ -47,8 +47,8 @@
   }
 
   function addXP(n) {
-    const s = state();
-    if (s) s.xp = num(s.xp) + n;
+    if (window.hiveXP) window.hiveXP.add(n, 'focus');
+    else { const s = state(); if (s) s.xp = num(s.xp) + n; }
   }
 
   // ---------- saving (same database and key as the main app) ----------

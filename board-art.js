@@ -302,14 +302,24 @@
     return box;
   };
 
-  // Pop-up: four different pictures. Tap one, then play with it.
+  function say(m) { if (window.hiveToast) window.hiveToast(m, { kind: 'ok', icon: '🖼️' }); }
+
+  // The idea's own file input, only when the idea window is open.
+  function ideaFileInput() {
+    var ov = document.getElementById('ideaOverlay');
+    if (!ov || !ov.classList.contains('open')) return null;
+    return ov.querySelector('input[type="file"]');
+  }
+
+  // Pop-up: four different pictures. Name it, tap one, then play or save it to the idea.
   window.hvPickPicture = function (idea, w, h, cb) {
     idea = idea || {};
     var chosen = 0, frames = [];
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(5,10,20,.78);z-index:200000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
     var card = document.createElement('div');
-    card.style.cssText = 'background:#0f1b30;color:#fff;border-radius:14px;padding:16px;max-width:420px;width:100%;text-align:center;font-family:sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);';
+    card.style.cssText = 'background:#0f1b30;color:#fff;border-radius:14px;padding:16px;max-width:440px;width:100%;text-align:center;font-family:sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);';
     card.innerHTML = '<h3 style="margin:0 0 4px;">🖼️ Which picture do you want to play with?</h3>' +
       '<p style="margin:0 0 12px;opacity:.85;font-size:14px;">Tap the one you like, then press Play.</p>';
     var grid = document.createElement('div');
@@ -337,16 +347,49 @@
       })(k);
     }
     highlight();
+
+    var nameBox = document.createElement('input');
+    nameBox.type = 'text';
+    nameBox.maxLength = 60;
+    nameBox.placeholder = 'Name this picture';
+    nameBox.value = String(idea.title || 'Visual note').slice(0, 60);
+    nameBox.style.cssText = 'display:block;width:100%;margin-top:12px;padding:8px 10px;border-radius:10px;border:1px solid #2a3b5e;background:#0c1426;color:#fff;font:inherit;font-size:14px;box-sizing:border-box;';
+
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;';
+
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.textContent = '💾 Save to idea';
+    saveBtn.style.cssText = 'padding:10px 16px;border-radius:20px;border:1px solid #ffb800;background:transparent;color:#ffb800;font-weight:bold;font-size:14px;cursor:pointer;';
+    saveBtn.addEventListener('click', function () {
+      var clean = String(nameBox.value || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Visual note';
+      var target = ideaFileInput();
+      if (!target) return say('Open the idea first, then save the picture.');
+      makeArt(idea, chosen, 800, 800).toBlob(function (blob) {
+        var file = new File([blob], clean + '.png', { type: 'image/png' });
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        target.files = dt.files;
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        say('Saved "' + clean + '". Find it in Files & sketch.');
+      }, 'image/png');
+    });
+
     var play = document.createElement('button');
     play.type = 'button';
     play.textContent = '▶ Play with this picture';
-    play.style.cssText = 'margin-top:14px;padding:10px 18px;border-radius:20px;border:none;background:#ffb800;color:#1d1d1d;font-weight:bold;font-size:15px;cursor:pointer;';
+    play.style.cssText = 'padding:10px 18px;border-radius:20px;border:none;background:#ffb800;color:#1d1d1d;font-weight:bold;font-size:15px;cursor:pointer;';
     play.addEventListener('click', function () {
       ov.remove();
       cb(makeArt(idea, chosen, w || 480, h || 480));
     });
+
+    row.appendChild(saveBtn);
+    row.appendChild(play);
     card.appendChild(grid);
-    card.appendChild(play);
+    card.appendChild(nameBox);
+    card.appendChild(row);
     ov.appendChild(card);
     document.body.appendChild(ov);
   };
